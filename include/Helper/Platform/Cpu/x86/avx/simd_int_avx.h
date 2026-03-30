@@ -122,7 +122,7 @@ template<typename T>
 #ifdef PLATFORM_COMPILER_MSVC
 __forceinline // workaround for msvc inlining issue for that function
 #endif
-inline bool AvxSimdIntConditionType<T>::allTrue() const
+bool AvxSimdIntConditionType<T>::allTrue() const
 {
   return _mm256_movemask_epi8(this->value) == 0xffffffff;
 }
