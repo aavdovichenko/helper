@@ -21,12 +21,12 @@ struct AvxSimdIntType<int8_t> : public BaseAvxSimdIntType<int8_t, AvxSimdIntType
     int8_t v16, int8_t v17, int8_t v18, int8_t v19, int8_t v20, int8_t v21, int8_t v22, int8_t v23, 
     int8_t v24, int8_t v25, int8_t v26, int8_t v27, int8_t v28, int8_t v29, int8_t v30, int8_t v31);
 
-  template<uint8_t countLo, int8_t lo, int8_t hi>
-  static AvxSimdIntType<int8_t> createWith2Runs();
+  template<uint8_t countLo, int8_t lo, int8_t hi> static AvxSimdIntType<int8_t> createWith2Runs();
 
   AvxSimdIntType<int8_t> operator+(AvxSimdIntType<int8_t> other) const;
   AvxSimdIntType<int8_t> operator-(AvxSimdIntType<int8_t> other) const;
   AvxSimdIntType<int8_t>& operator+=(AvxSimdIntType<int8_t> other);
+  AvxSimdIntType<int8_t>& operator-=(AvxSimdIntType<int8_t> other);
 
   AvxSimdIntType<int8_t> operator<<(int count) const;
 
@@ -39,9 +39,13 @@ template<>
 struct SIMD<int8_t, 32> : public AvxIntSimd<int8_t>
 {
   static AvxSimdIntType<int8_t> populate(int8_t value);
+  template <int8_t value> static AvxSimdIntType<int8_t> populate();
+  static AvxSimdIntType<int8_t> counter();
 
   static inline Type min(ParamType a, ParamType b);
   static inline Type max(ParamType a, ParamType b);
+
+  static inline Type carryUnsafeLeftShift(ParamType value, int count);
 
   template<uint8_t count, int8_t padding = 0>
   static Type shiftItemsLeft(Type value);
@@ -100,6 +104,12 @@ inline AvxSimdIntType<int8_t>& AvxSimdIntType<int8_t>::operator+=(AvxSimdIntType
   return *this;
 }
 
+inline AvxSimdIntType<int8_t>& AvxSimdIntType<int8_t>::operator-=(AvxSimdIntType<int8_t> other)
+{
+  value = _mm256_sub_epi8(value, other.value);
+  return *this;
+}
+
 inline AvxSimdIntType<int8_t> AvxSimdIntType<int8_t>::operator<<(int count) const
 {
   return AvxSimdIntType<int8_t>::fromNativeType(_mm256_and_si256(_mm256_slli_epi16(value, count), _mm256_set1_epi8((uint8_t)0xff << count)));
@@ -127,6 +137,17 @@ inline AvxSimdIntType<int8_t> SIMD<int8_t, 32>::populate(int8_t value)
   return AvxSimdIntType<int8_t>{_mm256_set1_epi8(value)};
 }
 
+template<int8_t value>
+inline AvxSimdIntType<int8_t> SIMD<int8_t, 32>::populate()
+{
+  return AvxSimdIntType<int8_t>{_mm256_set1_epi8(value)};
+}
+
+inline AvxSimdIntType<int8_t> SIMD<int8_t, 32>::counter()
+{
+  return AvxSimdIntType<int8_t>{_mm256_setr_epi8(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31)};
+}
+
 inline SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::min(ParamType a, ParamType b)
 {
   return Type{_mm256_min_epi8(a, b)};
@@ -135,6 +156,11 @@ inline SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::min(ParamType a, ParamType b)
 inline SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::max(ParamType a, ParamType b)
 {
   return Type{_mm256_max_epi8(a, b)};
+}
+
+inline SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::carryUnsafeLeftShift(ParamType value, int count)
+{
+  return Type{_mm256_slli_epi16(value.value, count)};
 }
 
 template<uint8_t count, int8_t padding>

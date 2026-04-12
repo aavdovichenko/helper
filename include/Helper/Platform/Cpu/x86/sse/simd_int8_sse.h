@@ -19,12 +19,12 @@ struct SseSimdIntType<int8_t> : public BaseSseSimdIntType<int8_t, SseSimdIntType
   static inline SseSimdIntType<int8_t> create(int8_t v0, int8_t v1, int8_t v2, int8_t v3, int8_t v4, int8_t v5, int8_t v6, int8_t v7,
     int8_t v8, int8_t v9, int8_t v10, int8_t v11, int8_t v12, int8_t v13, int8_t v14, int8_t v15);
 
-  template<uint8_t countLo, int8_t lo, int8_t hi>
-  static SseSimdIntType<int8_t> createWith2Runs();
+  template<uint8_t countLo, int8_t lo, int8_t hi> static SseSimdIntType<int8_t> createWith2Runs();
 
   SseSimdIntType<int8_t> operator+(SseSimdIntType<int8_t> other) const;
   SseSimdIntType<int8_t> operator-(SseSimdIntType<int8_t> other) const;
   SseSimdIntType<int8_t>& operator+=(SseSimdIntType<int8_t> other);
+  SseSimdIntType<int8_t>& operator-=(SseSimdIntType<int8_t> other);
 
   SseSimdIntType<int8_t> operator<<(int count) const;
 
@@ -37,9 +37,13 @@ template<>
 struct SIMD<int8_t, 16> : public SseIntSimd<int8_t>
 {
   static SseSimdIntType<int8_t> populate(int8_t value);
+  template <int8_t value> static SseSimdIntType<int8_t> populate();
+  static SseSimdIntType<int8_t> counter();
 
   static inline Type min(ParamType a, ParamType b);
   static inline Type max(ParamType a, ParamType b);
+
+  static inline Type carryUnsafeLeftShift(ParamType value, int count);
 
   template<uint8_t count, int8_t padding = 0>
   static Type shiftItemsLeft(Type value);
@@ -93,6 +97,12 @@ inline SseSimdIntType<int8_t>& SseSimdIntType<int8_t>::operator+=(SseSimdIntType
   return *this;
 }
 
+inline SseSimdIntType<int8_t>& SseSimdIntType<int8_t>::operator-=(SseSimdIntType<int8_t> other)
+{
+  value = _mm_sub_epi8(value, other.value);
+  return *this;
+}
+
 inline SseSimdIntType<int8_t> SseSimdIntType<int8_t>::operator<<(int count) const
 {
   return SseSimdIntType<int8_t>::fromNativeType(_mm_and_si128(_mm_slli_epi16(value, count), _mm_set1_epi8((uint8_t)0xff << count)));
@@ -120,6 +130,17 @@ inline SseSimdIntType<int8_t> SIMD<int8_t, 16>::populate(int8_t value)
   return _mm_set1_epi8(value);
 }
 
+template<int8_t value>
+inline SseSimdIntType<int8_t> SIMD<int8_t, 16>::populate()
+{
+  return SseSimdIntType<int8_t>{_mm_set1_epi8(value)};
+}
+
+inline SseSimdIntType<int8_t> SIMD<int8_t, 16>::counter()
+{
+  return SseSimdIntType<int8_t>{_mm_setr_epi8(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)};
+}
+
 inline SIMD<int8_t, 16>::Type SIMD<int8_t, 16>::min(ParamType a, ParamType b)
 {
 #ifdef PLATFORM_CPU_FEATURE_SSE41
@@ -138,6 +159,11 @@ inline SIMD<int8_t, 16>::Type SIMD<int8_t, 16>::max(ParamType a, ParamType b)
   __m128i cmp = _mm_cmpgt_epi8(a, b);
   return Type{_mm_add_epi8(_mm_and_si128(cmp, a), _mm_andnot_si128(cmp, b))};
 #endif
+}
+
+inline SIMD<int8_t, 16>::Type SIMD<int8_t, 16>::carryUnsafeLeftShift(ParamType value, int count)
+{
+  return Type{_mm_slli_epi16(value.value, count)};
 }
 
 template<uint8_t count, int8_t padding>

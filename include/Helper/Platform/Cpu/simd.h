@@ -93,6 +93,7 @@ struct SIMD : public GenericSimd
     inline Type operator>>(int count) const;
 
     inline Type& operator+=(const Type& other);
+    inline Type& operator-=(const Type& other);
     inline Type& operator*=(T factor);
 
     inline Type operator~() const;
@@ -120,6 +121,9 @@ struct SIMD : public GenericSimd
 
   // populate all SIMD vector components with given value
   static inline Type populate(T value);
+  template <int8_t value> static inline Type populate();
+  // return SIMD vector populated with integer sequence starting from zero
+  static inline Type counter();
 
   template <typename... Args>
   static inline Type create(Args...);
@@ -143,6 +147,8 @@ struct SIMD : public GenericSimd
   static inline Type loadUnaligned(const T* src);
   static inline void store(T* dst, const Type& value);
   static inline void storeUnaligned(T* dst, const Type& value);
+
+  static inline Type carryUnsafeLeftShift(Type value, int count);
 
   template<uint8_t count, int8_t padding = 0>
   static Type shiftItemsLeft(const Type& value);
@@ -246,6 +252,28 @@ inline typename SIMD<T, width>::Type SIMD<T, width>::populate(T value)
 
   for (int i = 0; i < width; i++)
     result.values[i] = value;
+
+  return result;
+}
+
+template<typename T, int width> template<int8_t value>
+inline typename SIMD<T, width>::Type SIMD<T, width>::populate()
+{
+  Type result;
+
+  for (int i = 0; i < width; i++)
+    result.values[i] = value;
+
+  return result;
+}
+
+template<typename T, int width>
+inline typename SIMD<T, width>::Type SIMD<T, width>::counter()
+{
+  Type result;
+
+  for (int i = 0; i < width; i++)
+    result.values[i] = 0;
 
   return result;
 }
@@ -467,6 +495,12 @@ inline void SIMD<T, width>::storeUnaligned(T* dst, const Type& value)
 }
 
 template<typename T, int width>
+inline typename SIMD<T, width>::Type SIMD<T, width>::carryUnsafeLeftShift(Type value, int count)
+{
+  return value << count;
+}
+
+template<typename T, int width>
 inline T SIMD<T, width>::reductionSum(const Type& value)
 {
   T result = 0;
@@ -630,6 +664,15 @@ inline typename SIMD<T, width>::Type& SIMD<T, width>::Type::operator+=(const Typ
 {
   for (int i = 0; i < width; i++)
     values[i] += other.values[i];
+
+  return *this;
+}
+
+template<typename T, int width>
+inline typename SIMD<T, width>::Type& SIMD<T, width>::Type::operator-=(const Type& other)
+{
+  for (int i = 0; i < width; i++)
+    values[i] -= other.values[i];
 
   return *this;
 }
