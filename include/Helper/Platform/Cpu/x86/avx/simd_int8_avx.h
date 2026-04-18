@@ -164,7 +164,10 @@ inline SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::carryUnsafeLeftShift(ParamType v
 }
 
 template<uint8_t count, int8_t padding>
-inline typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value)
+#ifdef PLATFORM_COMPILER_MSVC
+__forceinline // workaround for msvc inlining issue for that function
+#endif
+typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value)
 {
   static_assert(count < 16, "not implemented");
   __m256i mask = Type::createWith2Runs<count, -1, 0>().value;
@@ -179,7 +182,10 @@ inline typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type val
 }
 
 template<uint8_t count>
-inline typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value, Type carry)
+#ifdef PLATFORM_COMPILER_MSVC
+__forceinline // workaround for msvc inlining issue for that function
+#endif
+typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value, Type carry)
 {
   static_assert(count < 16, "not implemented");
   __m256i mask = Type::createWith2Runs<32 - count, 0, -1>().value;
