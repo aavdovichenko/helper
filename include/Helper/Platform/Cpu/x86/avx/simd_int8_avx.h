@@ -48,9 +48,9 @@ struct SIMD<int8_t, 32> : public AvxIntSimd<int8_t>
   static inline Type carryUnsafeLeftShift(ParamType value, int count);
 
   template<uint8_t count, int8_t padding = 0>
-  static Type shiftItemsLeft(Type value);
+  static inline Type shiftItemsLeft(Type value);
   template<uint8_t count>
-  static Type shiftItemsLeft(Type value, Type carry);
+  static inline Type shiftItemsLeft(Type value, Type carry);
 
   template<bool dstAligned, bool srcAligned>
   static inline void transpose(int8_t* dst, size_t dstStride, const int8_t* src, size_t srcStride);
@@ -58,9 +58,9 @@ struct SIMD<int8_t, 32> : public AvxIntSimd<int8_t>
   template<int dstStride = 1>
   static inline void transpose4x8x8(Type* dst, Type w0, Type w1, Type w2, Type w3, Type w4, Type w5, Type w6, Type w7);
 
-  static Type create4BitLookupTable(int8_t v0, int8_t v1, int8_t v2, int8_t v3, int8_t v4, int8_t v5, int8_t v6, int8_t v7,
+  static inline Type create4BitLookupTable(int8_t v0, int8_t v1, int8_t v2, int8_t v3, int8_t v4, int8_t v5, int8_t v6, int8_t v7,
     int8_t v8, int8_t v9, int8_t v10, int8_t v11, int8_t v12, int8_t v13, int8_t v14, int8_t v15);
-  static Type lookup4BitKeyValues(Type keys, Type table);
+  static inline Type lookup4BitKeyValues(Type keys, Type table);
 };
 
 // AvxSimdIntType<int8_t>
@@ -166,8 +166,10 @@ inline SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::carryUnsafeLeftShift(ParamType v
 template<uint8_t count, int8_t padding>
 #ifdef PLATFORM_COMPILER_MSVC
 __forceinline // workaround for msvc inlining issue for that function
+#else
+inline
 #endif
-typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value)
+SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value)
 {
   static_assert(count < 16, "not implemented");
   __m256i mask = Type::createWith2Runs<count, -1, 0>().value;
@@ -184,8 +186,10 @@ typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value)
 template<uint8_t count>
 #ifdef PLATFORM_COMPILER_MSVC
 __forceinline // workaround for msvc inlining issue for that function
+#else
+inline
 #endif
-typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value, Type carry)
+SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::shiftItemsLeft(Type value, Type carry)
 {
   static_assert(count < 16, "not implemented");
   __m256i mask = Type::createWith2Runs<32 - count, 0, -1>().value;
@@ -285,16 +289,20 @@ inline void SIMD<int8_t, 32>::transpose4x8x8(Type* dst, Type w0, Type w1, Type w
 
 #ifdef PLATFORM_COMPILER_MSVC
 __forceinline // workaround for msvc inlining issue for that function
+#else
+inline
 #endif
-typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::create4BitLookupTable(int8_t v0, int8_t v1, int8_t v2, int8_t v3, int8_t v4, int8_t v5, int8_t v6, int8_t v7, int8_t v8, int8_t v9, int8_t v10, int8_t v11, int8_t v12, int8_t v13, int8_t v14, int8_t v15)
+SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::create4BitLookupTable(int8_t v0, int8_t v1, int8_t v2, int8_t v3, int8_t v4, int8_t v5, int8_t v6, int8_t v7, int8_t v8, int8_t v9, int8_t v10, int8_t v11, int8_t v12, int8_t v13, int8_t v14, int8_t v15)
 {
   return _mm256_setr_epi8(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15);
 }
 
 #ifdef PLATFORM_COMPILER_MSVC
 __forceinline // workaround for msvc inlining issue for that function
+#else
+inline
 #endif
-typename SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::lookup4BitKeyValues(Type keys, Type table)
+SIMD<int8_t, 32>::Type SIMD<int8_t, 32>::lookup4BitKeyValues(Type keys, Type table)
 {
   return _mm256_shuffle_epi8(table, keys);
 }
