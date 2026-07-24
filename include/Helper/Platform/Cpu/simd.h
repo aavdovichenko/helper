@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <type_traits>
 
 #include "math.h"
@@ -24,6 +25,7 @@ enum SimdFeature
   MulSign         = 0x0020,
   InitFromUint8   = 0x0100,
   RevertByteOrder = 0x1000,
+  Lookup4BitKeys  = 0x2000,
 };
 
 typedef uint64_t SimdFeatures;

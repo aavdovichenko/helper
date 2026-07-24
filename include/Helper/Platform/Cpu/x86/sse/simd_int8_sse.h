@@ -58,7 +58,9 @@ struct SIMD<int8_t, 16> : public SseIntSimd<int8_t>
 
   static Type create4BitLookupTable(int8_t v0, int8_t v1, int8_t v2, int8_t v3, int8_t v4, int8_t v5, int8_t v6, int8_t v7,
     int8_t v8, int8_t v9, int8_t v10, int8_t v11, int8_t v12, int8_t v13, int8_t v14, int8_t v15);
+#ifdef PLATFORM_CPU_FEATURE_SSSE3
   static Type lookup4BitKeyValues(Type keys, Type table);
+#endif
 };
 
 // SseSimdIntType<int8_t>
@@ -270,6 +272,7 @@ typename SIMD<int8_t, 16>::Type SIMD<int8_t, 16>::create4BitLookupTable(int8_t v
   return _mm_setr_epi8(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15);
 }
 
+#ifdef PLATFORM_CPU_FEATURE_SSSE3
 #ifdef PLATFORM_COMPILER_MSVC
 __forceinline // workaround for msvc inlining issue for that function
 #endif
@@ -277,6 +280,7 @@ typename SIMD<int8_t, 16>::Type SIMD<int8_t, 16>::lookup4BitKeyValues(Type keys,
 {
   return _mm_shuffle_epi8(table.value, keys.value);
 }
+#endif
 
 }
 

@@ -217,7 +217,7 @@ bool SseIntSimd<T>::isSupported(SimdFeatures features)
 
   if ((features & SimdFeature::InitFromUint8) && !sse41Enabled)
     return false;
-  if ((features & (SimdFeature::Abs | SimdFeature::MulSign | SimdFeature::RevertByteOrder)) && !ssse3Enabled)
+  if ((features & (SimdFeature::Abs | SimdFeature::MulSign | SimdFeature::RevertByteOrder | SimdFeature::Lookup4BitKeys)) && !ssse3Enabled)
     return false;
 
   return true;
