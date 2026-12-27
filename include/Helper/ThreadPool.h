@@ -18,9 +18,11 @@ public:
 
   inline int getThreadCount() const;
 
+  inline void setCommonThreadFunction(CommonThreadFunction&& f);
   inline void setCommonThreadFunction(const CommonThreadFunction& f);
   inline bool addJob(const void* threadData);
   inline bool addJobs(const void* const * start, const void* const * end);
+  inline bool addJob(std::function<void()>&& job);
   inline bool addJob(const std::function<void()>& job);
   inline void waitJobs();
 
@@ -98,6 +100,12 @@ inline int ThreadPool::getThreadCount() const
   return m_threadCount;
 }
 
+inline void ThreadPool::setCommonThreadFunction(CommonThreadFunction&& f)
+{
+  waitJobs();
+  m_commonThreadFunction = std::move(f);
+}
+
 inline void ThreadPool::setCommonThreadFunction(const CommonThreadFunction& f)
 {
   waitJobs();
@@ -158,6 +166,23 @@ inline bool ThreadPool::addJobs(const void* const* start, const void* const* end
     thread->m_data = *start;
     thread->m_condition.notify_one();
   }
+
+  return true;
+}
+
+inline bool ThreadPool::addJob(std::function<void()>&& job)
+{
+  if (!m_threads)
+  {
+    job();
+    return true;
+  }
+
+  std::unique_lock<std::mutex> lock(m_mutex);
+  Thread* thread = lockThread(lock);
+
+  thread->m_job = std::move(job);
+  thread->m_condition.notify_one();
 
   return true;
 }
