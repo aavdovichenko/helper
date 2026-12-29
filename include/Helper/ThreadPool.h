@@ -207,11 +207,16 @@ inline bool ThreadPool::addJob(const std::function<void()>& job)
 inline void ThreadPool::waitJobs()
 {
   if (!m_threads)
+  {
+    m_commonThreadFunction = nullptr;
     return;
+  }
 
   std::unique_lock<std::mutex> lock(m_mutex);
   for (; m_freeThreadCount < m_threadCount;)
     m_condition.wait(lock);
+
+  m_commonThreadFunction = nullptr;
 }
 
 inline void ThreadPool::Thread::execute()
